@@ -1,0 +1,157 @@
+﻿<!DOCTYPE html>
+
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesquisa de países </title>
+    <style>
+        body {
+            background-color: lightpink;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 5px;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        section {
+            margin-bottom: 30px;
+            border-radius: 10px;
+            background: #f7f7f7;
+            padding: 15px; 
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            background-color: aquamarine;
+        }
+
+        #texto-resultado {
+            display: none;
+        }
+
+        .pesquisa {
+            display: flex;
+            flex-direction: column;
+            gap: 10px; 
+        }
+
+        input {
+            padding: 10px;
+            border: none;
+            outline: none;
+            border-radius: 8px;
+            background-color: #ececec;
+            font-size: 16px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                font-size: 15px;
+            }
+
+            section {
+                padding: 10px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Consulta de países</h1>
+        </header>
+        <main>
+            <section class="pesquisa">
+                <input type="text" id="pais" placeholder="Digite o nome de um país..." />
+                <button onclick="pesquisar()">Pesquisar</button>
+            </section>
+
+            <section>
+                <h2 id="texto-resultado">Resultado</h2>
+                <div id="resultado"></div>
+            </section>
+
+
+            <section>
+                <h2>Pesquisas recentes</h2>
+                <div id="lista-historico"></div>
+                <button onclick="limpar_historico()">Limpar histórico</button>
+            </section>
+        </main>
+        <footer>&copy; 2025 Stéfani Faria</footer>
+    </div>
+        <script>
+            function pesquisar() {
+
+                const nome = document.getElementById("pais").value.trim();
+
+                if (nome === "") {
+                    console.log("Digite o nome de um país");
+                    return;
+                }
+
+                console.log("Você pesquisou:", nome);
+
+                fetch(`https://restcountries.com/v3.1/name/${nome}`)
+                    .then(response => response.json())
+                    .then(dados => {
+                        if (dados.status === 404) {
+                            document.getElementById("resultado").innerHTML = "País não encontrado";
+                            return;
+                        }
+
+                        let pais = dados[0]
+                        document.getElementById("resultado").innerHTML = `
+                                <h3>${pais.name.common}</h3>
+                                <img src="${pais.flags.png}" width="150">
+                                <p><strong>Capital:</strong> ${pais.capital}</p>
+                                <p><strong>População:</strong> ${pais.population.toLocaleString()}</p>
+                           `;
+                        salvarHistorico(pais.name.common);
+                        mostrarHistorico();
+                    });
+            }
+
+            function salvarHistorico(nome) {
+                let historico = JSON.parse(localStorage.getItem("historico")) || [];
+                historico.push(nome);
+                if (historico.length > 5) {
+                    historico.shift();
+                }
+
+                localStorage.setItem("historico", JSON.stringify(historico));
+            }
+            function mostrarHistorico() {
+                let historico = JSON.parse(localStorage.getItem("historico")) || [];
+                let texto = "";
+                historico.forEach(p => {
+                    texto += p + "<br>";
+                });
+                document.getElementById("lista-historico").innerHTML = texto;
+
+            }
+            function limpar_historico() {
+                localStorage.removeItem("historico");
+                document.getElementById("lista-historico").innerHTML = "";
+            }
+
+            mostrarHistorico();
+
+        </script>
+</body>
+</html>
